@@ -2,7 +2,7 @@ export default {
   "src/main.ts":
     "import { checkout } from './services/checkout'\nimport { catalog } from './services/catalog'\nexport const store = { checkout, catalog }",
   "src/services/checkout.ts":
-    "import { price } from '../utils/pricing'\nimport { save } from '../data/orders'\n\nexport function checkout(amount: number) {\n  return save(price(amount))\n}",
+    "import { price } from '../utils/pricing'\nimport { save } from '../data/orders'\n\nexport function checkout(amount: number) {\n  if (!Number.isFinite(amount) || amount < 0) throw Error(\'Invalid amount\')\n  if (amount === 0) return save(0)\n  return save(price(amount))\n}",
   "src/services/catalog.ts":
     "import { price } from '../utils/pricing'\nimport { products } from '../data/products'\nexport const catalog = () => products.map(price)",
   "src/data/orders.ts":

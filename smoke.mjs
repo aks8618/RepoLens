@@ -12,6 +12,23 @@ try {
   await page.locator(".selected").waitFor();
   await page.waitForTimeout(400);
   await page.screenshot({ path: "preview.png" });
+  const heat = page.getByRole("button", { name: "Complexity", exact: true });
+  await heat.click();
+  assert.equal(await page.locator(".node.warm b").innerText(), "4");
+  await heat.click();
+  if (process.env.TEST_AI) {
+    await page.getByText("Explain architecture").click();
+    const answers = page.locator(".thread .assistant");
+    await answers.first().waitFor({ timeout: 125000 });
+    console.log((await answers.first().innerText()).slice(0, 260));
+    await page
+      .getByLabel("Question")
+      .fill("Which file defines the tax constant?");
+    await page.getByLabel("Send", { exact: true }).click();
+    await answers.nth(1).waitFor({ timeout: 125000 });
+    console.log((await answers.nth(1).innerText()).slice(0, 200));
+    await page.keyboard.press("Escape");
+  }
   await page.locator(".node").filter({ hasText: "pricing.ts" }).click();
   await page.getByText("View source").click();
   assert.match(await page.locator("pre").innerText(), /tax/);

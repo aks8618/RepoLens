@@ -35,7 +35,7 @@ export async function api(req, res) {
       filter: (entry) => {
         const name = entry.name;
         if (
-          !/\.[cm]?[jt]sx?$/i.test(name) ||
+          !/(?:\.(?:[cm]?[jt]sx?|py|java|go)|\/go\.mod)$/.test(name) ||
           /\/(node_modules|dist|build|coverage|vendor|\.next)\/|\.(min|d)\.[jt]s$/.test(
             name,
           )
@@ -56,9 +56,9 @@ export async function api(req, res) {
     });
     for (const [key, data] of Object.entries(zip))
       files[key.slice(key.indexOf("/") + 1)] = strFromU8(data);
-    if (!Object.keys(files).length)
-      throw Error("No supported JavaScript or TypeScript files found.");
-    res.end(JSON.stringify({ repo, skipped, nodes: analyze(files) }));
+    const nodes = analyze(files);
+    if (!nodes.length) throw Error("No supported source files found.");
+    res.end(JSON.stringify({ repo, skipped, nodes }));
   } catch (error) {
     res.statusCode = 400;
     res.end(JSON.stringify({ error: error.message }));

@@ -1,3 +1,6 @@
+import Assistant from "./Assistant.jsx";
+const temperature = (n) =>
+  n.complexity >= 10 ? "hot" : n.complexity >= 4 ? "warm" : "cool";
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { createRoot } from "react-dom/client";
 import dagre from "@dagrejs/dagre";
@@ -33,7 +36,7 @@ function layout(nodes) {
   dagre.layout(g);
   return g;
 }
-function MapView({ nodes, active, select }) {
+function MapView({ heat, nodes, active, select }) {
   const g = useMemo(() => layout(nodes), [nodes]);
   const box = useRef(),
     drag = useRef();
@@ -92,7 +95,18 @@ function MapView({ nodes, active, select }) {
       onLostPointerCapture={() => (drag.current = null)}
     >
       <div className="legend">
-        <i /> Imports <i className="purple" /> Imported by
+        {heat ? (
+          <>
+            <i />
+            1–3 <i className="warm" />
+            4–9 <i className="hot" />
+            10+
+          </>
+        ) : (
+          <>
+            <i /> Imports <i className="purple" /> Imported by
+          </>
+        )}
       </div>
       <div
         className="world"
@@ -143,11 +157,25 @@ function MapView({ nodes, active, select }) {
             <button
               key={n.id}
               title={n.id}
-              className={"node " + (active === n.id ? "selected" : "")}
+              className={
+                "node " +
+                (heat ? temperature(n) + " " : "") +
+                (active === n.id ? "selected" : "")
+              }
               onClick={() => select(n.id)}
               style={{ left: p.x - 91, top: p.y - 34 }}
             >
-              <b>{/\.([cm]?t)/.test(n.id) ? "TS" : "JS"}</b>
+              <b>
+                {heat
+                  ? n.complexity
+                  : {
+                      typescript: "TS",
+                      javascript: "JS",
+                      python: "Py",
+                      java: "Java",
+                      go: "Go",
+                    }[n.language]}
+              </b>
               <span>
                 {file(n.id)}
                 <small>{folder(n.id)}</small>
@@ -172,6 +200,8 @@ function MapView({ nodes, active, select }) {
   );
 }
 function App() {
+  const [heat, toggle] = useState(false),
+    [mode, open] = useState(null);
   const [data, update] = useState(),
     [active, select] = useState(""),
     [input, edit] = useState(""),
@@ -278,6 +308,27 @@ function App() {
               {data.nodes.reduce((a, b) => a + b.deps.length, 0)} connections
             </small>
             {!!data.skipped && <small>{data.skipped} skipped by limits</small>}
+            <button
+              aria-pressed={heat}
+              className={heat ? "on" : ""}
+              onClick={() => toggle(!heat)}
+            >
+              Complexity
+            </button>
+            <button onClick={() => open("overview")}>
+              Explain architecture
+            </button>
+            <button className="on" onClick={() => open("chat")}>
+              Ask AI
+            </button>
+            {mode && (
+              <Assistant
+                nodes={data.nodes}
+                active={active}
+                mode={mode}
+                close={() => open(null)}
+              />
+            )}
             <a
               download="dependencies.json"
               href={
@@ -307,7 +358,9 @@ function App() {
               <h4>Explorer</h4>
               {data.nodes
                 .filter((m) => m.id.toLowerCase().includes(query.toLowerCase()))
-                .sort((a, b) => a.id.localeCompare(b.id))
+                .sort((a, b) =>
+                  heat ? b.complexity - a.complexity : a.id.localeCompare(b.id),
+                )
                 .map((m) => (
                   <button
                     title={m.id}
@@ -324,6 +377,7 @@ function App() {
                 ))}
             </aside>
             <MapView
+              heat={heat}
               key={data.repo}
               nodes={data.nodes}
               active={active}
@@ -333,11 +387,15 @@ function App() {
               <h4>File details</h4>
               <h2>{file(active)}</h2>
               <small>
-                {active} · {n.lines} lines
+                {active} · {n.lines} lines · {n.language}
               </small>
               <button className="source" onClick={() => show(true)}>
                 <CodeXml /> View source
               </button>
+              <div className={"score " + temperature(n)}>
+                Complexity · {n.complexity}
+              </div>
+              <small>1 base point + {n.complexity - 1} decision points</small>
               {links("Imports", n.deps)}
               {links(
                 "Imported by",

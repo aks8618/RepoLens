@@ -1,3 +1,4 @@
+import { foreign } from "./languages.js";
 import ts from "typescript";
 import { posix as path } from "node:path";
 const extensions = [
@@ -11,8 +12,22 @@ const extensions = [
   ".cts",
 ];
 export function analyze(files) {
-  const names = new Set(Object.keys(files));
-  return Object.entries(files).map(([id, source]) => {
+  const modules = Object.entries(files)
+    .filter(([id]) => path.basename(id) === "go.mod")
+    .map(([id, text]) => [
+      text.match(/^module\s+([^\s]+)/m)?.[1],
+      path.dirname(id),
+    ])
+    .filter(([prefix]) => prefix)
+    .sort((a, b) => b[0].length - a[0].length);
+  const names = new Set(
+    Object.keys(files).filter((id) => path.basename(id) !== "go.mod"),
+  );
+  return [...names].map((id) => {
+    const source = files[id];
+    const result = foreign(id, source, names, modules);
+    if (result) return result;
+    let complexity = 1;
     const tree = ts.createSourceFile(id, source, ts.ScriptTarget.Latest);
     const deps = new Set(),
       external = new Set(),
@@ -34,6 +49,20 @@ export function analyze(files) {
       else external.add(name);
     }
     function visit(n) {
+      if (
+        ts.isIfStatement(n) ||
+        ts.isIterationStatement(n, false) ||
+        ts.isCatchClause(n) ||
+        ts.isCaseClause(n) ||
+        ts.isConditionalExpression(n) ||
+        (ts.isBinaryExpression(n) &&
+          [
+            ts.SyntaxKind.AmpersandAmpersandToken,
+            ts.SyntaxKind.BarBarToken,
+            ts.SyntaxKind.QuestionQuestionToken,
+          ].includes(n.operatorToken.kind))
+      )
+        complexity++;
       if (
         (ts.isImportDeclaration(n) || ts.isExportDeclaration(n)) &&
         n.moduleSpecifier
@@ -67,6 +96,8 @@ export function analyze(files) {
     return {
       id,
       source,
+      complexity,
+      language: /\.[cm]?tsx?$/.test(id) ? "typescript" : "javascript",
       deps: [...deps],
       external: [...external],
       symbols,

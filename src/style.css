@@ -319,3 +319,67 @@ em {
     border-top: 1px solid var(--line);
   }
 }
+.cool {
+  --tone: #58ecc3;
+}
+.warm {
+  --tone: #ffbf66;
+}
+.hot {
+  --tone: #ff768e;
+}
+.legend i.warm,
+.legend i.hot {
+  background: var(--tone);
+}
+.node:is(.cool, .warm, .hot) {
+  background: color-mix(in srgb, var(--tone) 16%, #10131b);
+  border-color: var(--tone);
+}
+.node:is(.cool, .warm, .hot) b {
+  color: var(--tone);
+  background: #131722;
+}
+.node.selected {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+.score {
+  color: var(--tone);
+  margin: 18px 0 4px;
+  font-weight: 600;
+}
+dialog.assistant {
+  width: min(680px, 94vw);
+  padding: 16px;
+}
+.assistant nav {
+  padding: 0 0 12px;
+}
+.thread {
+  max-height: 54vh;
+  overflow: auto;
+  padding: 12px 6px;
+  overflow-wrap: anywhere;
+}
+.thread .user,
+.thread .assistant {
+  white-space: pre-wrap;
+  line-height: 1.65;
+  padding: 15px;
+  border-radius: 12px;
+  margin-top: 12px;
+  background: #1d2432;
+}
+.thread .user {
+  background: #173933;
+  margin-left: 12%;
+}
+.assistant form {
+  width: 100%;
+  margin: 12px 0;
+}
+button:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
